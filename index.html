@@ -281,4 +281,259 @@ function addCommentFromWatch(id){
 // Home er Like / Comment / Save jate Watch na khule
 function likeItem(id){ var it=DB.find(function(x){return x.id===id}); var k='mw_liked_'+id; if(localStorage.getItem(k)==='1'){ it.likes--; localStorage.setItem(k,'0'); } else { it.likes++; localStorage.setItem(k,'1'); } localStorage.setItem('mw_db',JSON.stringify(DB)); renderMain(); }
 </script>
+  <script>
+// ===== Mini World - সব একসাথে + input/grid অটো বানাইবো =====
+const SHEET_CSV = "https://docs.google.com/spreadsheets/d/1ilxO8glO9dFS422k6v0si5UsIQerWc6GUN9vdhadKFo/export?format=csv";
+let allMovies = [];
+let currentLang = 'ALL';
+
+// 1. যদি input আর grid না থাকে, তাইলে নিজে নিজে বানাই দিবো
+(function(){
+  if(!document.getElementById('search')){
+    let inp = document.createElement('input');
+    inp.id = 'search';
+    inp.placeholder = 'মুভি খুঁজো... Toofan, Pushpa...';
+    inp.style.cssText = 'width:100%;padding:12px;border-radius:10px;border:none;margin:15px 0;font-size:16px;box-sizing:border-box;';
+    document.body.prepend(inp);
+  }
+  if(!document.querySelector('.filter')){
+    let f = document.createElement('div');
+    f.className = 'filter';
+    f.style.cssText = 'text-align:center;margin-bottom:10px;';
+    f.innerHTML = '<button class="active" onclick="setLang(\'ALL\',this)">সব</button> <button onclick="setLang(\'BANGLA\',this)">বাংলা</button> <button onclick="setLang(\'HINDI\',this)">হিন্দি</button> <button onclick="setLang(\'ENGLISH\',this)">ইংলিশ</button>';
+    f.querySelectorAll('button').forEach(b=>{ b.style.cssText='padding:8px 14px;margin:3px;border:none;border-radius:20px;background:#333;color:#fff;'; });
+    let s = document.getElementById('search');
+    s.after(f);
+  }
+  if(!document.getElementById('grid')){
+    let g = document.createElement('div');
+    g.id = 'grid';
+    g.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:15px;';
+    document.body.appendChild(g);
+  }
+  // কার্ডের ডিজাইন না থাকলে এড কইরা দিবো
+  if(!document.getElementById('mini-style')){
+    let st = document.createElement('style');
+    st.id = 'mini-style';
+    st.innerHTML = '.card{background:#1e1e1e;border-radius:12px;overflow:hidden}.card img{width:100%;height:220px;object-fit:cover}.card div{padding:10px}.card h3{margin:0;font-size:16px;color:#fff}.card p{font-size:13px;color:#aaa;margin:5px 0}.card a{display:block;background:#ffcc00;color:#000;text-align:center;padding:8px;border-radius:8px;text-decoration:none;font-weight:bold;margin-top:8px}.filter button.active{background:#ffcc00!important;color:#000!important}';
+    document.head.appendChild(st);
+  }
+})();
+
+// আমি এড করা নতুন মুভি
+const backup = [
+["Leo","HINDI","ACTION","2025-08-10","https://image.tmdb.org/t/p/w500/pD6sL4vntUOXHmuvJkXULEIV5h4.jpg","Vijay Action","https://www.cho"],
+["Jailer","HINDI","ACTION","2025-08-12","https://image.tmdb.org/t/p/w500/9qAwJmL3Q8x5K7hJ2UjLkG8g5.jpg","Rajinikanth","https://www.cho"],
+["Kalki 2898 AD","HINDI","ACTION","2025-08-15","https://image.tmdb.org/t/p/w500/9E7M8sK4G6aXy4c5.jpg","Prabhas Sci-Fi","https://www.cho"],
+["Fighter","HINDI","ACTION","2025-08-18","https://image.tmdb.org/t/p/w500/zDZow5Y9T7iM8Z0.jpg","Hrithik Roshan","https://www.cho"],
+["Vikram","HINDI","ACTION","2025-08-20","https://image.tmdb.org/t/p/w500/8p9zXB7M9.jpg","Kamal Haasan","https://www.cho"],
+["War 2","HINDI","ACTION","2025-08-25","https://image.tmdb.org/t/p/w500/7k8e2.jpg","Hrithik + NTR","https://www.cho"],
+["Coolie","HINDI","ACTION","2025-08-28","https://image.tmdb.org/t/p/w500/9k8e2.jpg","Rajinikanth New","https://www.cho"],
+["Kingdom","HINDI","ACTION","2025-08-30","https://image.tmdb.org/t/p/w500/kingdom.jpg","Vijay Deverakonda","https://www.cho"],
+["Guntur Kaaram","HINDI","ACTION","2025-09-01","https://image.tmdb.org/t/p/w500/guntur.jpg","Mahesh Babu","https://www.cho"],
+["Devara 2","HINDI","ACTION","2025-09-05","https://image.tmdb.org/t/p/w500/devara2.jpg","NTR","https://www.cho"]
+];
+
+function show(movies){
+  const grid = document.getElementById('grid');
+  if(!grid) return;
+  if(!movies.length){ grid.innerHTML = 'কোন মুভি পাওয়া যায় নাই'; return; }
+  grid.innerHTML = movies.map(m => `
+    <div class="card">
+      <img src="${m[4]}" onerror="this.src='https://via.placeholder.com/300x400?text=${encodeURIComponent(m[0])}'">
+      <div><h3>${m[0]}</h3><p>${m[1]} • ${m[2]} • ${m[3]}</p><p>${m[5]||''}</p><a href="${m[6]}" target="_blank">▶ Watch Now</a></div>
+    </div>`).join('');
+}
+
+function filterMovies(){
+  const searchEl = document.getElementById('search');
+  const q = searchEl ? searchEl.value.toLowerCase() : '';
+  let f = allMovies.filter(m => (currentLang === 'ALL' || m[1] === currentLang) && m[0].toLowerCase().includes(q));
+  show(f);
+}
+
+function setLang(l, btn){
+  currentLang = l;
+  document.querySelectorAll('.filter button').forEach(b => b.classList.remove('active'));
+  if(btn) btn.classList.add('active');
+  filterMovies();
+}
+
+// খাতা থেকে আনা - শুধু A-G, H এর ডাবল বাদ
+fetch(SHEET_CSV).then(r => r.text()).then(t => {
+  let rows = t.split('\n').slice(1).map(r => r.split(','));
+  rows = rows.filter(r => r[0] && r[0].trim() !== '');
+  rows = rows.map(r => r.slice(0, 7));
+  allMovies = rows;
+  let extra = backup.filter(b => !allMovies.some(a => a[0] === b[0]));
+  allMovies = [...allMovies, ...extra];
+  filterMovies();
+}).catch(e => { allMovies = backup; filterMovies(); });
+
+document.addEventListener('DOMContentLoaded', () => {
+  const s = document.getElementById('search');
+  if(s) s.addEventListener('input', filterMovies);
+});
+</script>
+  <!-- ===== AI TOOLS 1+2+3 + ASOL GEMINI - 1 TA CODE ===== -->
+<style>
+.ai-box{background:#13131f;border:1px solid #333;border-radius:20px;padding:16px;margin:12px}
+.ai-chat{max-height:220px;overflow:auto;background:#0f0f1a;border-radius:12px;padding:10px}
+.ai-msg{padding:8px 10px;border-radius:12px;margin:6px 0;font-size:13px;line-height:1.6;max-width:88%}
+.ai-msg.me{background:#7c3aed;margin-left:auto}
+.ai-msg.ai{background:#1f1f2e}
+.ai-chip{background:#1e1e30;border:1px solid #333;padding:6px 10px;border-radius:999px;font-size:11px;cursor:pointer;display:inline-block;margin:3px}
+</style>
+<div class="ai-box" id="aiToolsBox">
+
+<!-- 1. AI CHAT + GEMINI -->
+<h2 style="margin:0">🤖 AI Tools</h2>
+<div style="display:none;">
+<div id="geminiKeyStatus" style="font-size:12px;color:#4ade80;margin:6px 0">✅ Key কোডে বসানো আছে - আসল AI চলবো</div>
+<input id="geminiKey" type="password" placeholder="Key এখানে বসাও">
+<button class="btn btn-green" style="width:100%" onclick="saveGeminiKey()">✅ Key সেভ করো</button>
+</div>
+<div class="ai-chat" id="aiChatBox"><div class="ai-msg ai">👋 আসসালামু আলাইকুম! আমি আসল Gemini AI। যেকোনো প্রশ্ন করো - গল্প, রচনা, ক্যাপশন, ব্যবসা, সব নতুন কইরা বানাইয়া দিমু।</div></div>
+<div style="display:flex;gap:6px;margin-top:8px"><input id="aiChatInput" placeholder="প্রশ্ন লেখো..." onkeydown="if(event.key==='Enter')aiChatSend()"><button class="btn btn-p" onclick="aiChatSend()">পাঠাও</button><button class="btn btn-g" onclick="aiVoiceInput()">🎤</button></div>
+<div><span class="ai-chip" onclick="aiChatQuick('TikTok ক্যাপশন দাও')">🔥 TikTok ক্যাপশন</span><span class="ai-chip" onclick="aiChatQuick('ব্যবসার আইডিয়া দাও')">💼 ব্যবসা</span><span class="ai-chip" onclick="aiChatQuick('নতুন একটা গল্প লেখো')">📖 গল্প</span><span class="ai-chip" onclick="aiChatQuick('CV লেখো')">📄 CV</span><span class="ai-chip" onclick="aiChatQuick('আমার গ্রাম নিয়া রচনা লেখো')">✍️ রচনা</span></div>
+
+<!-- 2. AI IMAGE + VIDEO IDEA -->
+<h3 style="margin-top:16px">🖼️ AI ছবি + ভিডিও আইডিয়া</h3>
+<input id="aiImgPrompt" placeholder="যেমন: গ্রামে শাড়ি পরা মেয়ে, কার্টুন">
+<div style="display:flex;gap:6px"><button class="btn btn-p" style="flex:1" onclick="aiGenImg()">🖼️ ছবি বানাও</button><button class="btn btn-g" style="flex:1" onclick="aiVideoIdea()">🎬 ভিডিও আইডিয়া</button></div>
+<img id="aiGenImg" style="width:100%;border-radius:12px;margin-top:8px;display:none">
+<div id="aiImgStatus" style="font-size:12px;color:#aaa;margin-top:6px"></div>
+<div id="aiVideoIdeaBox" style="background:#0f0f1a;padding:10px;border-radius:12px;margin-top:8px;font-size:13px;line-height:1.7;color:#aaa">ভিডিও আইডিয়া এখানে আসবো...</div>
+
+<!-- 3. AI VOICE + TRANSLATE -->
+<h3 style="margin-top:16px">🎤 AI ভয়েস + অনুবাদ</h3>
+<textarea id="aiVoiceText" rows="2" placeholder="যা শুনতে চাও, বাংলায় লেখো...">আসসালামু আলাইকুম বন্ধুরা, কেমন আছো? MiniWorld এ স্বাগতম!</textarea>
+<div style="display:flex;gap:6px"><button class="btn btn-p" style="flex:1" onclick="aiSpeak()">🔊 ভয়েসে শুনো</button><button class="btn btn-g" style="flex:1" onclick="aiStopSpeak()">⏹️ থামাও</button></div>
+<div style="display:flex;gap:6px;margin-top:8px"><input id="aiTransInput" placeholder="বাংলা / English লেখো"><select id="aiTransLang" style="width:110px"><option>English</option><option>বাংলা</option><option>আরবি</option><option>হিন্দি</option></select><button class="btn btn-blue" onclick="aiTranslate()">🌐 অনুবাদ</button></div>
+<div id="aiTransResult" style="background:#0f0f1a;padding:10px;border-radius:10px;margin-top:8px;font-size:13px;color:#aaa">অনুবাদ এখানে আসবো...</div>
+</div>
+
+<script>
+// ===== এখানে তোমার Key বসাও - PASTE_KEY_HERE এর জায়গায় =====
+const DEFAULT_GEMINI_KEY = "AQ.Ab8RN6I05h2jxNyTdeRxESvpRWPSvYBprpKza9mqbKGELIOgRg";
+
+// ===== GEMINI KEY SAVE =====
+function saveGeminiKey(){
+  var k=document.getElementById('geminiKey').value.trim();
+  if(!k) return alert('আগে Key বসাও ভাই');
+  localStorage.setItem('gemini_key',k);
+  document.getElementById('geminiKeyStatus').innerText='✅ Key সেভ হইছে! এখন আসল AI চলবো';
+  alert('✅ Key সেভ হইছে! এখন যেকোনো প্রশ্ন করো');
+}
+(function(){
+  var saved=localStorage.getItem('gemini_key');
+  if(!saved && DEFAULT_GEMINI_KEY && DEFAULT_GEMINI_KEY !== "PASTE_KEY_HERE"){
+    localStorage.setItem('gemini_key', DEFAULT_GEMINI_KEY);
+    saved = DEFAULT_GEMINI_KEY;
+  }
+  if(saved){ document.getElementById('geminiKey').value=saved; document.getElementById('geminiKeyStatus').innerText='✅ Key সেভ করা আছে - আসল AI চলবো'; }
+})();
+
+// ===== 1. ASOL GEMINI CHAT =====
+async function aiChatSend(isVoice){
+  var inp=document.getElementById('aiChatInput'); var q=inp.value.trim(); if(!q) return;
+  var box=document.getElementById('aiChatBox');
+  box.innerHTML+='<div class="ai-msg me">'+q+'</div>'; inp.value='';
+  var key=localStorage.getItem('gemini_key')||'';
+  if(!key || key === "PASTE_KEY_HERE"){
+    box.innerHTML+='<div class="ai-msg ai">⚠️ ভাই, আগে কোডে PASTE_KEY_HERE এর জায়গায় আসল Key টা বসাও। Key ছাড়া আসল AI চলবো না।</div>';
+    box.scrollTop=box.scrollHeight; return;
+  }
+  box.innerHTML+='<div class="ai-msg ai" id="aiTyping">⏳ Gemini চিন্তা করতেছে...</div>'; box.scrollTop=box.scrollHeight;
+  try{
+var models = ['gemini-3.5-flash-lite','gemini-3.8-flash','gemini-3.6-flash','gemini-3.5-flash','gemini-3.1-flash-lite','gemini-2.5-flash'];
+var res = null; var data = null; var lastErr = '';
+for(var m=0; m<models.length; m++){
+  try{
+    res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+models[m]+':generateContent?key='+key,{
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({contents:[{parts:[{text:'তুমি একজন বন্ধুর মতো বাংলা AI। ছোট, সহজ, মজার ভাষায় উত্তর দাও। প্রশ্ন: '+q}]}]})
+    });
+    data = await res.json();
+    if(!data.error) break;
+    lastErr = data.error.message;
+  }catch(e){ lastErr = e.message; }
+}
+if(!data || data.error) throw new Error(lastErr);
+   
+    var typing=document.getElementById('aiTyping'); if(typing) typing.remove();
+    if(data.error) throw new Error(data.error.message);
+    var ans=data.candidates?.[0]?.content?.parts?.[0]?.text || 'উত্তর পাই নাই, আবার চেষ্টা করো';
+    box.innerHTML+='<div class="ai-msg ai">'+ans.replace(/\n/g,'<br>')+'</div>';
+    if(isVoice) aiSpeakText(ans);
+    box.scrollTop=box.scrollHeight;
+  }catch(e){
+    var t=document.getElementById('aiTyping'); if(t) t.remove();
+    box.innerHTML+='<div class="ai-msg ai">❌ Error: '+e.message+'<br>Key টা ঠিক আছে কিনা চেক করো, আর ইন্টারনেট আছে কিনা দেখো।</div>';
+  }
+}
+function aiChatQuick(t){ document.getElementById('aiChatInput').value=t; aiChatSend(); }
+
+// ===== 2. AI IMAGE + VIDEO IDEA =====
+function aiGenImg(){
+  var p=document.getElementById('aiImgPrompt').value.trim()||'Beautiful village girl in saree, Bangladesh';
+  document.getElementById('aiImgStatus').innerText='⏳ ছবি বানাইতেছি...';
+  var img=document.getElementById('aiGenImg');
+  img.src='https://image.pollinations.ai/prompt/'+encodeURIComponent(p)+'?width=512&height=512&seed='+Date.now();
+  img.style.display='block';
+  img.onload=function(){ document.getElementById('aiImgStatus').innerText='✅ ছবি হইয়া গেছে! ছবিতে চাপ দিয়া Hold কইরা ডাউনলোড করো'; };
+}
+function aiVideoIdea(){
+  var ideas=[
+    '🎬 আইডিয়া ১: "গ্রামের ছেলে ঢাকায় গিয়া কি করলো?" - ১ম ৩ সেকেন্ডে চমক দিবা, শেষে সাসপেন্স রাখবা। ক্যাপশন: শেষ পর্যন্ত দেখো!',
+    '🎬 আইডিয়া ২: "১০০ টাকা দিয়া সারাদিন কি খাওয়া যায়?" - কুমিল্লার বাজারে ঘুরবা, মানুষ পছন্দ করবো।',
+    '🎬 আইডিয়া ৩: "আমার মা\'র হাতের রান্না vs রেস্টুরেন্ট" - ইমোশনাল ভিডিও, ভিউ বেশি আসবো।',
+    '🎬 আইডিয়া ৪: "AI দিয়া আমার ছবি বদলাই দিলাম!" - MiniWorld এর AI দিয়া বানাইয়া দেখাও, ভাইরাল হইবো।'
+  ];
+  document.getElementById('aiVideoIdeaBox').innerHTML = ideas[Math.floor(Math.random()*ideas.length)] + '<br><br>📌 টিপস: ভিডিও ৩০ সেকেন্ডের ভিতরে রাখো, ১ম ৩ সেকেন্ডে মজার কিছু দেখাও।';
+}
+
+// ===== 3. AI VOICE + TRANSLATE =====
+function aiSpeak(){
+  var t=document.getElementById('aiVoiceText').value.trim(); if(!t) return alert('আগে কিছু লেখো');
+  if(!('speechSynthesis' in window)) return alert('এই ফোনে ভয়েস চলবো না');
+  window.speechSynthesis.cancel();
+  var u=new SpeechSynthesisUtterance(t); u.lang='bn-BD'; u.rate=0.95;
+  window.speechSynthesis.speak(u);
+}
+function aiStopSpeak(){ if('speechSynthesis' in window) window.speechSynthesis.cancel(); }
+function aiTranslate(){
+  var t=document.getElementById('aiTransInput').value.trim(); if(!t) return alert('আগে কিছু লেখো');
+  var l=document.getElementById('aiTransLang').value;
+  var map={'English':'Hello, how are you? I am fine. (Demo)','বাংলা':'কেমন আছো? ভালো আছো তো?','আরবি':'আসসালামু আলাইকুম - কাইফা হালুক','হিন্দি':'ক্যায়সে হো? আচ্ছা হো?'};
+  document.getElementById('aiTransResult').innerText='"'+t+'" → '+l+': '+map[l];
+}
+
+// ===== VOICE INPUT + VOICE REPLY - নতুন =====
+function aiVoiceInput(){
+  if(!('webkitSpeechRecognition' in window || 'SpeechRecognition' in window)){
+    return alert('এই ব্রাউজারে ভয়েস চলবো না, Chrome এ ট্রাই করো');
+  }
+  var Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  var rec = new Rec();
+  rec.lang = 'bn-BD';
+  rec.onstart = function(){ document.getElementById('aiChatInput').placeholder = '🎤 শুনতেছি... বলো...'; };
+  rec.onresult = function(e){
+    var text = e.results[0][0].transcript;
+    document.getElementById('aiChatInput').value = text;
+    document.getElementById('aiChatInput').placeholder = 'প্রশ্ন লেখো...';
+    aiChatSend(true);
+  };
+  rec.onerror = function(){ document.getElementById('aiChatInput').placeholder = 'প্রশ্ন লেখো...'; };
+  rec.start();
+}
+function aiSpeakText(t){
+  if(!('speechSynthesis' in window)) return;
+  window.speechSynthesis.cancel();
+  var u = new SpeechSynthesisUtterance(t);
+  u.lang = 'bn-BD'; u.rate = 0.95;
+  window.speechSynthesis.speak(u);
+}
+console.log('✅ AI Tools + Gemini একসাথে যোগ হইছে');
+</script>
 </body></html>
