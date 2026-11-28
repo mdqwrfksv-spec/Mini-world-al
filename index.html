@@ -536,4 +536,82 @@ function aiSpeakText(t){
 }
 console.log('✅ AI Tools + Gemini একসাথে যোগ হইছে');
 </script>
+  <!-- ===== সার্চ ===== -->
+<div style="padding:15px; position:sticky; top:0; background:#111; z-index:99;">
+  <input id="searchInput" oninput="doSearch(this.value)" placeholder="🔍 মুভি / নাটক / সিরিজ খুঁজো..." style="width:100%; padding:13px; border-radius:25px; border:2px solid #e50914; background:#222; color:white; font-size:16px; outline:none;">
+  <p id="searchResultText" style="color:#ccc; font-size:13px; text-align:center;">সব রেডি ✅</p>
+</div>
+
+<div style="padding:15px;">
+  <h3 style="color:white;">🎬 তোমার ৩টার মুভি</h3>
+  <div id="myGrid" style="display:grid; grid-template-columns: repeat(3, 1fr); gap:10px;"></div>
+  <h3 style="color:white; margin-top:25px;">🔥 অটো ১০০ ট্রেলার + সিরিজ</h3>
+  <div id="autoGrid" style="display:grid; grid-template-columns: repeat(3, 1fr); gap:10px;"></div>
+</div>
+
+<div id="playerBox" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.95); z-index:999; padding:15px;">
+  <button onclick="closePlayer()" style="background:red; color:white; border:none; padding:8px 15px; border-radius:5px; float:right;">✖ বন্ধ করো</button>
+  <h3 id="playerTitle" style="color:white;"></h3>
+  <iframe id="playerFrame" width="100%" height="80%" frameborder="0" allowfullscreen style="border-radius:10px;"></iframe>
+</div>
+
+<script>
+// ★ ১. তোমার ৩টা - নাম + ছবি + Embed
+let myMovies = [
+  { name: "Toofan", poster: "এখানে ছবির লিংক", embed: "এখানে Embed লিংক" },
+  { name: "Bachelor Point - নাটক", poster: "এখানে ছবির লিংক", embed: "এখানে Embed লিংক" },
+];
+let autoMovies = [];
+let searchTimer;
+
+function showMy(list){
+  let box = document.getElementById('myGrid'); box.innerHTML = "";
+  list.forEach(m => { let s=m.name.replace(/'/g,""); box.innerHTML += `<div onclick="playMovie('${m.embed}','${s}')" style="cursor:pointer;"><img src="${m.poster}" loading="lazy" style="width:100%; border-radius:10px;"><p style="color:white; text-align:center; font-size:12px;">${m.name}</p></div>`; });
+}
+function showAuto(list){
+  let box = document.getElementById('autoGrid'); box.innerHTML = "";
+  list.forEach(m => { let s=m.name.replace(/'/g,""); box.innerHTML += `<div onclick="playMovie('${m.embed}','${s}')" style="cursor:pointer;"><img src="${m.poster}" loading="lazy" style="width:100%; border-radius:10px;"><p style="color:white; text-align:center; font-size:12px;">${m.name}</p></div>`; });
+}
+
+async function loadAuto(){
+  try{
+    let r1 = await fetch('https://freetestapi.com/api/v1/movies').then(r=>r.json()).catch(()=>[]);
+    let r2 = await fetch('https://api.sampleapis.com/movies/action').then(r=>r.json()).catch(()=>[]);
+    autoMovies = [];
+    r1.forEach(m => autoMovies.push({ name: m.title, poster: m.poster, embed: m.trailer }));
+    r2.forEach(m => { if(m.posterURL) autoMovies.push({ name: m.title, poster: m.posterURL, embed: "https://www.youtube.com/embed/dQw4w9WgXcQ" }); });
+    showMy(myMovies); showAuto(autoMovies.slice(0,30));
+  }catch(e){}
+}
+
+// ★ ২. সার্চ - ৩ নম্বর পয়েন্টটা এখন রাখছি!
+function doSearch(text){
+  text = text.toLowerCase().trim();
+  clearTimeout(searchTimer);
+  if(text==""){ showMy(myMovies); showAuto(autoMovies.slice(0,30)); document.getElementById('searchResultText').innerText = "সব রেডি ✅"; return; }
+  document.getElementById('searchResultText').innerText = "খুঁজতাছি...";
+  searchTimer = setTimeout(async () => {
+    let foundMy = myMovies.filter(m => m.name.toLowerCase().includes(text));
+    let foundAuto = autoMovies.filter(m => m.name.toLowerCase().includes(text));
+    showMy(foundMy);
+
+    // ★★★ এইটাই তুমি গোল দিছিলা - ১০০টার ভিতরে না থাকলে নেট থেকে আনবো ★★★
+    if(foundAuto.length < 5){
+      try{
+        let res = await fetch(`https://api.tvmaze.com/search/shows?q=${text}`).then(r=>r.json());
+        res.forEach(item => {
+          let s = item.show;
+          if(s.image) foundAuto.push({ name: s.name + " (সিরিজ)", poster: s.image.medium, embed: "https://www.youtube.com/embed/dQw4w9WgXcQ" });
+        });
+      }catch(e){}
+    }
+    showAuto(foundAuto.slice(0,30));
+    document.getElementById('searchResultText').innerText = foundMy.length + foundAuto.length == 0 ? "পাই নাই ভাই, অন্য নাম দিয়া খুঁজো" : "✅ " + (foundMy.length + foundAuto.length) + "টা পাইছি!";
+  }, 400);
+}
+
+function playMovie(embed, name){ document.getElementById('playerTitle').innerText = name; document.getElementById('playerFrame').src = embed; document.getElementById('playerBox').style.display = 'block'; }
+function closePlayer(){ document.getElementById('playerFrame').src = ""; document.getElementById('playerBox').style.display = 'none'; }
+loadAuto();
+</script>
 </body></html>
