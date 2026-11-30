@@ -791,7 +791,7 @@ function endLiveSystem(){
   alert('লাইভ শেষ! Like/View/Share মুইছা গেছে। Subscriber রইছে: '+subCount);
 }
 
-// ===== ঠিক করা LIVE বাটন - চেক করা, কোনো setInterval নাই, কোনো innerHTML += নাই =====
+ // ===== ফাইনাল ফিক্স - পাহারাদার, বাটন আর যাইবো না =====
 function addLiveCornerBtn(){
   try{
     let p=document.getElementById('profileModal');
@@ -802,11 +802,22 @@ function addLiveCornerBtn(){
     let btn=document.createElement('button');
     btn.id='liveCornerBtn';
     btn.innerText='🔴 LIVE';
-    btn.style.cssText='position:absolute;top:10px;right:10px;background:red;color:white;border:none;padding:7px 12px;border-radius:20px;font-size:13px;font-weight:bold;z-index:10;';
+    btn.style.cssText='position:absolute;top:10px;right:10px;background:red;color:white;border:none;padding:7px 12px;border-radius:20px;font-size:13px;font-weight:bold;z-index:999;';
     btn.onclick=function(e){ e.stopPropagation(); startLiveSystem(myName); };
     p.appendChild(btn);
   }catch(e){}
 }
-document.addEventListener('click', function(){ setTimeout(addLiveCornerBtn, 500); });
+setTimeout(addLiveCornerBtn, 500);
+let liveWatcher = new MutationObserver(function(){
+  addLiveCornerBtn();
+});
+let profileBox = document.getElementById('profileModal');
+if(profileBox){
+  liveWatcher.observe(profileBox, {childList:true, subtree:true, attributes:true});
+}
+setTimeout(function(){
+  let p2=document.getElementById('profileModal');
+  if(p2){ liveWatcher.observe(p2, {childList:true, subtree:true, attributes:true}); addLiveCornerBtn(); }
+}, 2000);
 </script>
 </body></html>
