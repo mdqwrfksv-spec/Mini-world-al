@@ -737,7 +737,23 @@ function doSubscribe(){
   let b=document.getElementById('subBtn'); if(b){ b.innerText='Subscribed ✅'; b.style.background='#555'; }
   addLiveChat('🔔 একজন সাবস্ক্রাইব করছে! মোট: '+subCount);
 }
-function requestJoin(){
+  function showLiveChoice(){
+  let c = confirm("Go Live করতে চাও? OK = Go Live, Cancel = Join");
+  if(c){
+    startLiveSystem(myName);
+    setTimeout(function(){
+      let link = location.href.split('?')[0] + "?live=" + myPeerId;
+      prompt("এই লিংকটা বন্ধুরে পাঠাও:", link);
+    }, 1500);
+  } else {
+    let link = prompt("বন্ধুর লিংকটা এখানে দাও:");
+    if(link){
+      let id = link.split("live=")[1] || link;
+      requestJoin(id);
+    }
+  }
+}
+function requestJoin(passedId){
   let name=prompt('তোমার নাম কি?'); if(!name) return;
   if(isHost){
     let jb=document.getElementById('joinBox'); if(!jb) return;
@@ -799,9 +815,15 @@ function addFloatingLiveBtn(){
   btn.id='liveCornerBtn';
   btn.innerText='🔴 LIVE';
   btn.style.cssText='position:fixed;bottom:85px;right:12px;background:red;color:white;border:none;padding:10px 16px;border-radius:25px;font-size:14px;font-weight:bold;z-index:9999;box-shadow:0 4px 10px rgba(0,0,0,0.4);';
-  btn.onclick=function(){ startLiveSystem(myName); };
+  btn.onclick=function(){ showLiveChoice() }
   document.body.appendChild(btn);
 }
 setTimeout(addFloatingLiveBtn, 1000);
+  let params = new URLSearchParams(location.search);
+if(params.get("live")){
+  setTimeout(function(){
+    requestJoin(params.get("live"));
+  }, 1000);
+}
 </script>
 </body></html>
