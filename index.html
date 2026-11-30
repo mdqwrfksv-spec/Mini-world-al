@@ -614,7 +614,7 @@ function playMovie(embed, name){ document.getElementById('playerTitle').innerTex
 function closePlayer(){ document.getElementById('playerFrame').src = ""; document.getElementById('playerBox').style.display = 'none'; }
 loadAuto();
 </script>
-  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+ <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
 // ===== FULL LIVE SYSTEM - Like/Comment/Share/View/Subscribe - No Save for Live =====
 // ===== + PeerJS লাগানো - এখন আসল LIVE =====
@@ -623,11 +623,13 @@ let likeCount=0, viewCount=1, shareCount=0, subCount=parseInt(localStorage.getIt
 
 // --- PeerJS এর জন্য নতুন জিনিস, তোমার কিছু কাটা হয় নাই ---
 let myPeer=null, myPeerId='', peerConns=[], isHost=false;
+let micOn=true;
 
 function startLiveSystem(userName){
   userName = userName || 'User';
   likeCount=0; viewCount=1; shareCount=0;
   isHost=true;
+  micOn=true;
 
   liveBox=document.createElement('div');
   liveBox.id='liveBox';
@@ -661,6 +663,7 @@ function startLiveSystem(userName){
     <div id="liveChat" style="max-height:110px;overflow:auto;padding:0 10px"></div>
 
     <div style="display:flex;gap:6px;padding:10px;align-items:center">
+      <button onclick="toggleMic()" id="micBtn" style="background:green;color:#fff;border:none;font-size:20px;padding:10px 14px;border-radius:50%">🎤</button>
       <button onclick="doLike()" style="background:#222;color:#fff;border:none;font-size:20px;padding:10px 14px;border-radius:50%">❤️</button>
       <input id="liveChatInput" placeholder="কমেন্ট লিখো..." style="flex:1;padding:12px;border-radius:25px;border:none;outline:none">
       <button onclick="sendLiveChat()" style="background:red;color:#fff;border:none;padding:12px 14px;border-radius:25px;font-weight:bold">পাঠাও</button>
@@ -709,10 +712,20 @@ function copyLiveId(){ if(myPeerId){ navigator.clipboard.writeText(myPeerId); al
 
 function addVideoToGrid(stream,label){
   let wrap=document.createElement('div'); wrap.style.cssText='position:relative';
-  let v=document.createElement('video'); v.srcObject=stream; v.autoplay=true; v.playsInline=true; v.muted=true;
+  let v=document.createElement('video'); v.srcObject=stream; v.autoplay=true; v.playsInline=true;
+  // ভয়েস ঠিক: নিজেরটা মিউট, বন্ধুরটা মিউট না - তাই কথা শোনা যাইবো
+  if(label.includes('(Host)') || label.includes('(You)')){ v.muted=true; } else { v.muted=false; }
   v.style.cssText='width:100%;height:230px;object-fit:cover;border-radius:15px;background:#222';
   wrap.innerHTML=`<div style="position:absolute;top:6px;left:6px;background:rgba(0,0,0,.6);padding:3px 8px;border-radius:12px;font-size:12px">${label}</div>`;
   wrap.appendChild(v); document.getElementById('videoGrid').appendChild(wrap);
+}
+
+function toggleMic(){
+  micOn = !micOn;
+  if(liveStream){ liveStream.getAudioTracks().forEach(t=> t.enabled = micOn); }
+  let b=document.getElementById('micBtn');
+  if(micOn){ b.innerText='🎤'; b.style.background='green'; addLiveChat('🎤 তুমি মাইক চালু করছো'); }
+  else { b.innerText='🔇'; b.style.background='red'; addLiveChat('🔇 তুমি মিউট করছো'); }
 }
 
 function doLike(){
@@ -802,14 +815,16 @@ function endLiveSystem(){
   alert('লাইভ শেষ! Like/View/Share মুইছা গেছে। Subscriber রইছে: '+subCount);
 }
 
-// সবার প্রোফাইলে LIVE বাটন - যে কেউ লাইভ করতে পারবো
+// সবার প্রোফাইলে LIVE বাটন - ছোট্ট কইরা এক কোনায়, প্রোফাইল লম্বা হইবো না
 setInterval(()=>{
   let p=document.getElementById('profileModal');
   if(p && !p.innerHTML.includes('LIVE করো')){
     let myName = (document.getElementById('profileName')?.innerText || 'User');
-    p.innerHTML += `<button onclick="startLiveSystem('${myName}')" style="background:red;color:white;border:none;padding:12px 20px;border-radius:25px;font-size:16px;font-weight:bold;width:100%;margin-top:10px;">🔴 LIVE করো</button>
-    <div style="text-align:center;font-size:13px;margin-top:6px">🔔 Subscribers: ${subCount}</div>`;
+    // প্রোফাইলরে relative বানাই দিলাম, যাতে বাটন কোনায় বসে, নিচে জায়গা না নেয়
+    p.style.position='relative';
+    p.innerHTML += `<button onclick="startLiveSystem('${myName}')" style="position:absolute;top:10px;right:10px;background:red;color:white;border:none;padding:7px 12px;border-radius:20px;font-size:13px;font-weight:bold;width:auto;z-index:10;">🔴 LIVE</button>
+    <div style="text-align:right;font-size:11px;margin-top:2px;padding-right:2px">🔔 ${subCount}</div>`;
   }
 },1000);
-</script>
+</script> 
 </body></html>
