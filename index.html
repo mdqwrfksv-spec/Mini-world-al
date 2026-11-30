@@ -740,7 +740,7 @@ function doSubscribe(){
   function showLiveChoice(){
   let c = confirm("Go Live করতে চাও? OK = Go Live, Cancel = Join");
   if(c){
-    startLiveSystem(myName);
+    startLiveSystem(prompt("তোমার নাম কি?") || "User");
     setTimeout(function(){
       let link = location.href.split('?')[0] + "?live=" + myPeerId;
       prompt("এই লিংকটা বন্ধুরে পাঠাও:", link);
