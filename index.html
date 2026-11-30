@@ -791,33 +791,17 @@ function endLiveSystem(){
   alert('লাইভ শেষ! Like/View/Share মুইছা গেছে। Subscriber রইছে: '+subCount);
 }
 
- // ===== ফাইনাল ফিক্স - পাহারাদার, বাটন আর যাইবো না =====
-function addLiveCornerBtn(){
-  try{
-    let p=document.getElementById('profileModal');
-    if(!p) return;
-    if(document.getElementById('liveCornerBtn')) return;
-    let myName = (document.getElementById('profileName')?.innerText || 'User');
-    p.style.position='relative';
-    let btn=document.createElement('button');
-    btn.id='liveCornerBtn';
-    btn.innerText='🔴 LIVE';
-    btn.style.cssText='position:absolute;top:10px;right:10px;background:red;color:white;border:none;padding:7px 12px;border-radius:20px;font-size:13px;font-weight:bold;z-index:999;';
-    btn.onclick=function(e){ e.stopPropagation(); startLiveSystem(myName); };
-    p.appendChild(btn);
-  }catch(e){}
+// প্ল্যান B - ভাসমান LIVE বাটন, প্রোফাইলে হাত দিবো না, ১০০% কাজ করবো
+function addFloatingLiveBtn(){
+  if(document.getElementById('liveCornerBtn')) return;
+  let myName = (document.getElementById('profileName')?.innerText || 'User');
+  let btn=document.createElement('button');
+  btn.id='liveCornerBtn';
+  btn.innerText='🔴 LIVE';
+  btn.style.cssText='position:fixed;bottom:85px;right:12px;background:red;color:white;border:none;padding:10px 16px;border-radius:25px;font-size:14px;font-weight:bold;z-index:9999;box-shadow:0 4px 10px rgba(0,0,0,0.4);';
+  btn.onclick=function(){ startLiveSystem(myName); };
+  document.body.appendChild(btn);
 }
-setTimeout(addLiveCornerBtn, 500);
-let liveWatcher = new MutationObserver(function(){
-  addLiveCornerBtn();
-});
-let profileBox = document.getElementById('profileModal');
-if(profileBox){
-  liveWatcher.observe(profileBox, {childList:true, subtree:true, attributes:true});
-}
-setTimeout(function(){
-  let p2=document.getElementById('profileModal');
-  if(p2){ liveWatcher.observe(p2, {childList:true, subtree:true, attributes:true}); addLiveCornerBtn(); }
-}, 2000);
+setTimeout(addFloatingLiveBtn, 1000);
 </script>
 </body></html>
