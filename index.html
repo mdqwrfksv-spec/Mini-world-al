@@ -616,20 +616,17 @@ loadAuto();
 </script>
  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
-// ===== FULL LIVE SYSTEM - Like/Comment/Share/View/Subscribe - No Save for Live =====
-// ===== + PeerJS লাগানো - এখন আসল LIVE =====
 let liveStream=null, guestStreams=[], liveBox=null;
 let likeCount=0, viewCount=1, shareCount=0, subCount=parseInt(localStorage.getItem('mySubs')||'0');
-
-// --- PeerJS এর জন্য নতুন জিনিস, তোমার কিছু কাটা হয় নাই ---
 let myPeer=null, myPeerId='', peerConns=[], isHost=false;
 let micOn=true;
 
 function startLiveSystem(userName){
   userName = userName || 'User';
+  // ফিক্স ৪: আগের লাইভ খোলা থাকলে আগে বন্ধ করো, ২টা খুলবো না
+  if(liveBox){ try{ endLiveSystem(); }catch(e){} }
   likeCount=0; viewCount=1; shareCount=0;
-  isHost=true;
-  micOn=true;
+  isHost=true; micOn=true;
 
   liveBox=document.createElement('div');
   liveBox.id='liveBox';
@@ -646,22 +643,18 @@ function startLiveSystem(userName){
       </div>
       <button onclick="endLiveSystem()" style="background:#333;color:#fff;border:none;padding:8px 12px;border-radius:20px">✕ শেষ</button>
     </div>
-
     <div style="background:#222;margin:0 10px;padding:8px;border-radius:10px;text-align:center;font-size:13px">
       🔴 আসল LIVE ID: <b id="myLiveId" style="color:yellow">লোড হইতাছে...</b> <button onclick="copyLiveId()" style="background:#fff;border:none;padding:4px 10px;border-radius:10px">কপি</button><br>
       <span style="font-size:12px;color:#aaa">এই ID বন্ধুরে দাও, ও Join + দিয়া ঢুকবো</span>
     </div>
-
     <div style="display:flex;gap:8px;padding:10px 10px 0;font-size:13px">
       <span style="background:rgba(0,0,0,.6);padding:5px 10px;border-radius:15px">👀 <span id="viewText">1</span> View</span>
       <span style="background:rgba(0,0,0,.6);padding:5px 10px;border-radius:15px">❤️ <span id="likeText">0</span> Like</span>
       <span style="background:rgba(0,0,0,.6);padding:5px 10px;border-radius:15px">↗️ <span id="shareText">0</span> Share</span>
     </div>
-
     <div id="videoGrid" style="flex:1;display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:8px;overflow:auto"></div>
     <div id="joinBox" style="padding:0 10px"></div>
     <div id="liveChat" style="max-height:110px;overflow:auto;padding:0 10px"></div>
-
     <div style="display:flex;gap:6px;padding:10px;align-items:center">
       <button onclick="toggleMic()" id="micBtn" style="background:green;color:#fff;border:none;font-size:20px;padding:10px 14px;border-radius:50%">🎤</button>
       <button onclick="doLike()" style="background:#222;color:#fff;border:none;font-size:20px;padding:10px 14px;border-radius:50%">❤️</button>
@@ -673,35 +666,32 @@ function startLiveSystem(userName){
   `;
   document.body.appendChild(liveBox);
 
-  // --- PeerJS চালু ---
   myPeer = new Peer();
-  myPeer.on('open', id=>{
-    myPeerId=id;
-    let el=document.getElementById('myLiveId'); if(el) el.innerText=id;
-  });
-  // কেউ কল দিলে - আসল ভিডিও নিমু
+  myPeer.on('open', id=>{ myPeerId=id; let el=document.getElementById('myLiveId'); if(el) el.innerText=id; });
+
+  // ফিক্স ৫: ক্যামেরা রেডি না থাকলে আগে ক্যামেরা নিয়া তারপর Answer
   myPeer.on('call', call=>{
-    call.answer(liveStream);
-    call.on('stream', s=>{
-      guestStreams.push(s);
-      addVideoToGrid(s,'Guest (আসল)');
-      addLiveChat('✅ একজন আসল লাইভে এড হইছে');
-    });
+    let doAnswer = function(){
+      try{ call.answer(liveStream); }catch(e){}
+      call.on('stream', s=>{ guestStreams.push(s); addVideoToGrid(s,'Guest (আসল)'); addLiveChat('✅ একজন আসল লাইভে এড হইছে'); });
+    };
+    if(liveStream){ doAnswer(); }
+    else { navigator.mediaDevices.getUserMedia({video:true,audio:true}).then(s=>{ liveStream=s; addVideoToGrid(s, userName+' (Host)'); doAnswer(); }); }
   });
-  // কেউ চ্যাট কানেক্ট করলে
+
   myPeer.on('connection', c=>{
     peerConns.push(c);
     c.on('data', d=>{
+      if(!d) return;
       if(d.type==='chat') addLiveChat(d.text);
       if(d.type==='like'){ likeCount++; let e=document.getElementById('likeText'); if(e) e.innerText=likeCount; }
     });
   });
 
   navigator.mediaDevices.getUserMedia({video:true,audio:true}).then(s=>{
-    liveStream=s; addVideoToGrid(s,userName+' (Host)');
+    if(!liveStream){ liveStream=s; addVideoToGrid(s,userName+' (Host)'); }
   }).catch(e=>alert('ক্যামেরা Permission দাও'));
 
-  // ভিউ বাড়বে - লাইভ যতক্ষণ আছে ততক্ষণ
   window._viewTimer=setInterval(()=>{
     viewCount += Math.floor(Math.random()*3)+1;
     let v=document.getElementById('viewText'); if(v) v.innerText=viewCount;
@@ -711,9 +701,9 @@ function startLiveSystem(userName){
 function copyLiveId(){ if(myPeerId){ navigator.clipboard.writeText(myPeerId); alert('ID কপি হইছে: '+myPeerId); } }
 
 function addVideoToGrid(stream,label){
+  if(!document.getElementById('videoGrid')) return;
   let wrap=document.createElement('div'); wrap.style.cssText='position:relative';
   let v=document.createElement('video'); v.srcObject=stream; v.autoplay=true; v.playsInline=true;
-  // ভয়েস ঠিক: নিজেরটা মিউট, বন্ধুরটা মিউট না - তাই কথা শোনা যাইবো
   if(label.includes('(Host)') || label.includes('(You)')){ v.muted=true; } else { v.muted=false; }
   v.style.cssText='width:100%;height:230px;object-fit:cover;border-radius:15px;background:#222';
   wrap.innerHTML=`<div style="position:absolute;top:6px;left:6px;background:rgba(0,0,0,.6);padding:3px 8px;border-radius:12px;font-size:12px">${label}</div>`;
@@ -723,37 +713,35 @@ function addVideoToGrid(stream,label){
 function toggleMic(){
   micOn = !micOn;
   if(liveStream){ liveStream.getAudioTracks().forEach(t=> t.enabled = micOn); }
-  let b=document.getElementById('micBtn');
+  let b=document.getElementById('micBtn'); if(!b) return;
   if(micOn){ b.innerText='🎤'; b.style.background='green'; addLiveChat('🎤 তুমি মাইক চালু করছো'); }
   else { b.innerText='🔇'; b.style.background='red'; addLiveChat('🔇 তুমি মিউট করছো'); }
 }
 
 function doLike(){
   likeCount++;
-  document.getElementById('likeText').innerText=likeCount;
-  // আসল লাইভে বন্ধুরেও পাঠাই দিমু
+  let le=document.getElementById('likeText'); if(le) le.innerText=likeCount;
   peerConns.forEach(c=>{ try{c.send({type:'like'})}catch(e){} });
-  // হার্ট উড়বো
   let h=document.createElement('div'); h.innerText='❤️'; h.style.cssText='position:fixed;bottom:80px;right:20px;font-size:30px;z-index:10000;transition:1s';
   document.body.appendChild(h); setTimeout(()=>{h.style.bottom='300px';h.style.opacity='0'},50); setTimeout(()=>h.remove(),1000);
 }
 function doShare(){
-  shareCount++; document.getElementById('shareText').innerText=shareCount;
+  shareCount++; let se=document.getElementById('shareText'); if(se) se.innerText=shareCount;
   if(navigator.share){ navigator.share({title:'LIVE দেখো',text:'আমার লাইভ দেখো! ID: '+myPeerId,url:location.href}); }
   else { prompt('লিংক কপি করো:',location.href); }
   addLiveChat('↗️ লাইভ শেয়ার হইছে');
 }
 function doSubscribe(){
   subCount++; localStorage.setItem('mySubs',subCount);
-  document.getElementById('subCountText').innerText=subCount;
-  let b=document.getElementById('subBtn'); b.innerText='Subscribed ✅'; b.style.background='#555';
+  let sce=document.getElementById('subCountText'); if(sce) sce.innerText=subCount;
+  let b=document.getElementById('subBtn'); if(b){ b.innerText='Subscribed ✅'; b.style.background='#555'; }
   addLiveChat('🔔 একজন সাবস্ক্রাইব করছে! মোট: '+subCount);
 }
 function requestJoin(){
   let name=prompt('তোমার নাম কি?'); if(!name) return;
-  // যদি তুমি Host হও, আগের মতোই Join রিকোয়েস্ট দেখাইবো
   if(isHost){
-    document.getElementById('joinBox').innerHTML=`
+    let jb=document.getElementById('joinBox'); if(!jb) return;
+    jb.innerHTML=`
       <div style="background:#222;padding:10px;border-radius:12px;display:flex;justify-content:space-between;align-items:center">
         <span>🔔 ${name} জয়েন চায়</span>
         <span><button onclick="acceptJoin('${name}')" style="background:green;color:#fff;border:none;padding:8px 12px;border-radius:20px">Accept ✅</button>
@@ -761,73 +749,64 @@ function requestJoin(){
       </div>`;
     return;
   }
-  // যদি তুমি Guest হও - আসল Host এর ID চাইবো
   let hostId = prompt('Host এর LIVE ID দাও:');
   if(!hostId) return;
   if(!myPeer) myPeer = new Peer();
-  myPeer.on('open', ()=>{
-    navigator.mediaDevices.getUserMedia({video:true,audio:true}).then(s=>{
-      liveStream=s;
-      let call = myPeer.call(hostId, s);
-      call.on('stream', remote=>{
-        addVideoToGrid(remote,'Host (আসল)');
-        addLiveChat('✅ তুমি আসল লাইভে ঢুকছো');
-      });
-      let conn = myPeer.connect(hostId);
-      peerConns.push(conn);
-      conn.on('open', ()=> conn.send({type:'chat', text:'✅ '+name+' লাইভে জয়েন করছে'}));
-    });
-  });
-  // যদি Peer আগেই খোলা থাকে
-  if(myPeerId){
+  // ফিক্স ৬: ২ রাস্তাতেই নিজের ভিডিও দেখাইবো
+  let joinAsGuest = function(){
     navigator.mediaDevices.getUserMedia({video:true,audio:true}).then(s=>{
       liveStream=s; addVideoToGrid(s, name+' (You)');
       let call = myPeer.call(hostId, s);
-      call.on('stream', remote=>{ addVideoToGrid(remote,'Host (আসল)'); });
+      call.on('stream', remote=>{ addVideoToGrid(remote,'Host (আসল)'); addLiveChat('✅ তুমি আসল লাইভে ঢুকছো'); });
       let conn = myPeer.connect(hostId);
       peerConns.push(conn);
       conn.on('open', ()=> conn.send({type:'chat', text:'✅ '+name+' লাইভে জয়েন করছে'}));
-    });
-  }
+    }).catch(e=>alert('ক্যামেরা Permission দাও'));
+  };
+  if(myPeerId){ joinAsGuest(); }
+  else { myPeer.on('open', ()=>{ joinAsGuest(); }); }
 }
 function acceptJoin(name){
-  document.getElementById('joinBox').innerHTML='';
-  // Host এর জন্য আগের সিস্টেম রাখা আছে, এখন PeerJS দিয়া আসল Guest আসবো
+  let jb=document.getElementById('joinBox'); if(jb) jb.innerHTML='';
   addLiveChat('✅ '+name+' এর রিকোয়েস্ট Accept হইছে, এখন ও Join + দিয়া ঢুকতে পারবো');
 }
 function sendLiveChat(){
-  let inp=document.getElementById('liveChatInput'); if(!inp.value) return;
+  let inp=document.getElementById('liveChatInput'); if(!inp || !inp.value) return;
   addLiveChat('তুমি: '+inp.value);
-  // আসল - বন্ধুর কাছেও চ্যাট যাইবো
   peerConns.forEach(c=>{ try{c.send({type:'chat', text:'বন্ধু: '+inp.value})}catch(e){} });
   inp.value='';
 }
 function addLiveChat(t){
+  let lc=document.getElementById('liveChat'); if(!lc) return;
   let d=document.createElement('div'); d.style.cssText='background:rgba(255,255,255,.15);padding:6px 10px;border-radius:12px;margin:3px 0;width:fit-content';
-  d.innerText=t; document.getElementById('liveChat').appendChild(d);
+  d.innerText=t; lc.appendChild(d);
 }
 function endLiveSystem(){
   if(liveStream) liveStream.getTracks().forEach(t=>t.stop());
-  guestStreams.forEach(s=>s.getTracks().forEach(t=>t.stop()));
+  guestStreams.forEach(s=>{ try{s.getTracks().forEach(t=>t.stop());}catch(e){} });
   clearInterval(window._viewTimer);
-  if(myPeer) myPeer.destroy();
-  liveStream=null; guestStreams=[]; peerConns=[]; myPeer=null; isHost=false; if(liveBox) liveBox.remove();
+  if(myPeer){ try{myPeer.destroy();}catch(e){} }
+  liveStream=null; guestStreams=[]; peerConns=[]; myPeer=null; myPeerId=''; isHost=false; micOn=true;
+  if(liveBox){ liveBox.remove(); liveBox=null; }
   alert('লাইভ শেষ! Like/View/Share মুইছা গেছে। Subscriber রইছে: '+subCount);
 }
 
-// প্রোফাইলে LIVE বাটন - ছোট্ট কইরা এক কোনায়, প্রোফাইলের ক্লিক নষ্ট হইবো না
-setInterval(()=>{
-  let p=document.getElementById('profileModal');
-  if(p && !document.getElementById('liveCornerBtn')){
+// ===== ঠিক করা LIVE বাটন - চেক করা, কোনো setInterval নাই, কোনো innerHTML += নাই =====
+function addLiveCornerBtn(){
+  try{
+    let p=document.getElementById('profileModal');
+    if(!p) return;
+    if(document.getElementById('liveCornerBtn')) return;
     let myName = (document.getElementById('profileName')?.innerText || 'User');
     p.style.position='relative';
     let btn=document.createElement('button');
     btn.id='liveCornerBtn';
     btn.innerText='🔴 LIVE';
     btn.style.cssText='position:absolute;top:10px;right:10px;background:red;color:white;border:none;padding:7px 12px;border-radius:20px;font-size:13px;font-weight:bold;z-index:10;';
-    btn.onclick=function(){ startLiveSystem(myName); };
+    btn.onclick=function(e){ e.stopPropagation(); startLiveSystem(myName); };
     p.appendChild(btn);
-  }
-},1000);
-</script> 
+  }catch(e){}
+}
+document.addEventListener('click', function(){ setTimeout(addLiveCornerBtn, 500); });
+</script>
 </body></html>
