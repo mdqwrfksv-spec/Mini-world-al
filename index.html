@@ -815,15 +815,18 @@ function endLiveSystem(){
   alert('লাইভ শেষ! Like/View/Share মুইছা গেছে। Subscriber রইছে: '+subCount);
 }
 
-// সবার প্রোফাইলে LIVE বাটন - ছোট্ট কইরা এক কোনায়, প্রোফাইল লম্বা হইবো না
+// প্রোফাইলে LIVE বাটন - ছোট্ট কইরা এক কোনায়, প্রোফাইলের ক্লিক নষ্ট হইবো না
 setInterval(()=>{
   let p=document.getElementById('profileModal');
-  if(p && !p.innerHTML.includes('LIVE করো')){
+  if(p && !document.getElementById('liveCornerBtn')){
     let myName = (document.getElementById('profileName')?.innerText || 'User');
-    // প্রোফাইলরে relative বানাই দিলাম, যাতে বাটন কোনায় বসে, নিচে জায়গা না নেয়
     p.style.position='relative';
-    p.innerHTML += `<button onclick="startLiveSystem('${myName}')" style="position:absolute;top:10px;right:10px;background:red;color:white;border:none;padding:7px 12px;border-radius:20px;font-size:13px;font-weight:bold;width:auto;z-index:10;">🔴 LIVE</button>
-    <div style="text-align:right;font-size:11px;margin-top:2px;padding-right:2px">🔔 ${subCount}</div>`;
+    let btn=document.createElement('button');
+    btn.id='liveCornerBtn';
+    btn.innerText='🔴 LIVE';
+    btn.style.cssText='position:absolute;top:10px;right:10px;background:red;color:white;border:none;padding:7px 12px;border-radius:20px;font-size:13px;font-weight:bold;z-index:10;';
+    btn.onclick=function(){ startLiveSystem(myName); };
+    p.appendChild(btn);
   }
 },1000);
 </script> 
