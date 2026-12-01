@@ -680,13 +680,13 @@ function startLiveSystem(userName){
 
   // ফিক্স ৫: ক্যামেরা রেডি না থাকলে আগে ক্যামেরা নিয়া তারপর Answer
   myPeer.on('call', call=>{
-    let doAnswer = function(){
-      try{ call.answer(liveStream); }catch(e){}
-      call.on('stream', s=>{ guestStreams.push(s); addVideoToGrid(s,'Guest (আসল)'); addLiveChat('✅ একজন আসল লাইভে এড হইছে'); });
-    };
-    if(liveStream){ doAnswer(); }
-    else { navigator.mediaDevices.getUserMedia({video:true,audio:true}).then(s=>{ liveStream=s; addVideoToGrid(s, userName+' (Host)'); doAnswer(); }); }
-  });
+  var callerName = (call.metadata && call.metadata.name) ? call.metadata.name : 'Guest';
+  window._pendingCall = call;
+  window._pendingName = callerName;
+  call.on('stream', s=>{ guestStreams.push(s); addVideoToGrid(s, callerName); });
+  var jb = document.getElementById('joinBox');
+  if(jb) jb.innerHTML = '<b>'+callerName+' জয়েন করতে চায়</b><br><button onclick="acceptJoin()">✅ Accept</button>';
+});
 
   myPeer.on('connection', c=>{
     peerConns.push(c);
@@ -763,17 +763,14 @@ function doSubscribe(){
       if(id.includes("live=")) id = id.split("live=")[1];
       requestJoinSimple(id);
     }
-  }
-}
-
-function requestJoinSimple(hostId){
-  let guestName = "Guest-" + Math.floor(Math.random()*1000);
-  // নাম / ID আর চাইবো না, ডাইরেক্ট জয়েন
-  if(typeof requestJoin === "function"){
-    // পুরান requestJoin রে বাইপাস কইরা ডাইরেক্ট কানেক্ট
-    startLiveSystem(guestName);
-    setTimeout(()=>{ joinLiveById(hostId); }, 1000);
-  }
+    // ৫০/৫০ - উপরে হাত না দিয়া এখান থেকে লাগাইলাম
+let st = document.createElement('style');
+st.innerHTML = '#videoGrid{display:grid !important;grid-template-columns:1fr 1fr !important;gap:8px} #videoGrid video{width:100% !important;height:100% !important;object-fit:cover;border-radius:12px}';
+document.head.appendChild(st);
+ function requestJoinSimple(hostId){
+  // কাটছি: startLiveSystem + joinLiveById - এইটাই তোরে গেস্ট থেকে হোস্ট বানাইতো
+  // এখন ডাইরেক্ট requestJoin এ যাইবো, হোস্ট হইবো না
+  requestJoin(hostId);
 }
 function requestJoin(passedId){
   let name=prompt('তোমার নাম কি?'); if(!name) return;
@@ -787,14 +784,16 @@ function requestJoin(passedId){
       </div>`;
     return;
   }
-  let hostId = prompt('Host এর LIVE ID দাও:');
+  // ঠিক করছি: আগে passedId আসলেও আবার Host ID চাইতো, এখন passedId থাকলে আর চাইবো না
+  let hostId = passedId || prompt('Host এর LIVE ID দাও:');
   if(!hostId) return;
   if(!myPeer) myPeer = new Peer();
   // ফিক্স ৬: ২ রাস্তাতেই নিজের ভিডিও দেখাইবো
   let joinAsGuest = function(){
     navigator.mediaDevices.getUserMedia({video:true,audio:true}).then(s=>{
       liveStream=s; addVideoToGrid(s, name+' (You)');
-      let call = myPeer.call(hostId, s);
+      // ঠিক করছি: নামটা সাথে পাঠাইলাম, যাতে হোস্টের কাছে p / k নামে আসে
+      let call = myPeer.call(hostId, s, { metadata: { name: name } });
       call.on('stream', remote=>{ addVideoToGrid(remote,'Host (আসল)'); addLiveChat('✅ তুমি আসল লাইভে ঢুকছো'); });
       let conn = myPeer.connect(hostId);
       peerConns.push(conn);
@@ -806,6 +805,14 @@ function requestJoin(passedId){
 }
 function acceptJoin(name){
   let jb=document.getElementById('joinBox'); if(jb) jb.innerHTML='';
+  // কাটছি: আগে খালি লেখা দেখাইতো "এখন ও Join + দিয়া ঢুকতে পারবো" - এইজন্য আবার Join চাইতো
+  // এখন সত্যি সত্যি Answer করবো
+  addLiveChat('✅ '+name+' জয়েন করছে');
+  if(window._pendingCall && liveStream){
+    window._pendingCall.answer(liveStream);
+    window._pendingCall = null;
+  }
+}
   addLiveChat('✅ '+name+' এর রিকোয়েস্ট Accept হইছে, এখন ও Join + দিয়া ঢুকতে পারবো');
 }
 function sendLiveChat(){
