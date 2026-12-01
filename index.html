@@ -763,6 +763,8 @@ function doSubscribe(){
       if(id.includes("live=")) id = id.split("live=")[1];
       requestJoinSimple(id);
     }
+    }
+}
 let st=document.createElement('style');
 st.textContent="#videoGrid{display:grid;grid-template-columns:1fr 1fr}";
 document.head.appendChild(st);
