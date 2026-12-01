@@ -838,17 +838,7 @@ function endLiveSystem(){
 }
 
 // প্ল্যান B - ভাসমান LIVE বাটন, প্রোফাইলে হাত দিবো না, ১০০% কাজ করবো
-function addFloatingLiveBtn(){
-  if(document.getElementById('liveCornerBtn')) return;
-  let myName = (document.getElementById('profileName')?.innerText || 'User');
-  let btn=document.createElement('button');
-  btn.id='liveCornerBtn';
-  btn.innerText='🔴 LIVE';
-  btn.style.cssText='position:fixed;bottom:85px;right:12px;background:red;color:white;border:none;padding:10px 16px;border-radius:25px;font-size:14px;font-weight:bold;z-index:9999;box-shadow:0 4px 10px rgba(0,0,0,0.4);';
-  btn.onclick=function(){ showLiveChoice() }
-  document.body.appendChild(btn);
-}
-setTimeout(addFloatingLiveBtn, 1000);
+
   let params = new URLSearchParams(location.search);
 if(params.get("live")){
   setTimeout(function(){
@@ -860,5 +850,5 @@ if(liveId){
   setTimeout(()=>{ requestJoinSimple(liveId); }, 500);
 }
 </script>
-  <button onclick="showLiveChoice()" style="position:fixed;bottom:16px;right:16px;z-index:99999;background:#ff2d55;color:#fff;padding:12px 18px;border-radius:999px;border:none;font-weight:700;">📺 লাইভ</button>
+  <button onclick="alert('live click');showLiveChoice()" style="position:fixed;bottom:90px;right:16px;z-index:99999;background:#ff2d55;color:#fff;padding:12px 18px;border-radius:999px;border:none;font-weight:700;">📺 লাইভ</button>
 </body></html>
