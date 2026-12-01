@@ -618,11 +618,20 @@ loadAuto();
 <script>
 let liveStream=null, guestStreams=[], liveBox=null;
 let likeCount=0, viewCount=1, shareCount=0, subCount=parseInt(localStorage.getItem('mySubs')||'0');
+  // প্রোফাইল মনে রাখার কোড
+let savedProfile = JSON.parse(localStorage.getItem('myProfile') || 'null');
+if(savedProfile && savedProfile.name){
+  userName = savedProfile.name;
+}
+function saveMyProfile(name, pic){
+  localStorage.setItem('myProfile', JSON.stringify({name:name, pic:pic || ''}));
+}
 let myPeer=null, myPeerId='', peerConns=[], isHost=false;
 let micOn=true;
 
 function startLiveSystem(userName){
   userName = userName || 'User';
+  saveMyProfile(userName, '');
   // ফিক্স ৪: আগের লাইভ খোলা থাকলে আগে বন্ধ করো, ২টা খুলবো না
   if(liveBox){ try{ endLiveSystem(); }catch(e){} }
   likeCount=0; viewCount=1; shareCount=0;
@@ -738,19 +747,32 @@ function doSubscribe(){
   addLiveChat('🔔 একজন সাবস্ক্রাইব করছে! মোট: '+subCount);
 }
   function showLiveChoice(){
-  let c = confirm("Go Live করতে চাও? OK = Go Live, Cancel = Join");
-  if(c){
-    startLiveSystem(prompt("তোমার নাম কি?") || "User");
-    setTimeout(function(){
-      let link = location.href.split('?')[0] + "?live=" + myPeerId;
-      prompt("এই লিংকটা বন্ধুরে পাঠাও:", link);
+  let isHost = confirm("Go Live করবা? OK = তুমি হোস্ট, Cancel = বন্ধুর লাইভে ঢুকবা");
+  if(isHost){
+    // হোস্ট - নাম চাইবো না, অটো Host
+    startLiveSystem("Host");
+    setTimeout(()=>{
+      let link = location.origin + location.pathname + "?live=" + myPeerId;
+      prompt("এই লিংকটা কপি কইরা বন্ধুরে দাও:", link);
     }, 1500);
   } else {
-    let link = prompt("বন্ধুর লিংকটা এখানে দাও:");
-    if(link){
-      let id = link.split("live=")[1] || link;
-      requestJoin(id);
+    // গেস্ট - কিচ্ছু চাইবো না, ডাইরেক্ট ঢুকবো
+    let id = prompt("বন্ধুর লিংকটা দাও:");
+    if(id){
+      // লিংক থেকে ID বের কইরা নিবো
+      if(id.includes("live=")) id = id.split("live=")[1];
+      requestJoinSimple(id);
     }
+  }
+}
+
+function requestJoinSimple(hostId){
+  let guestName = "Guest-" + Math.floor(Math.random()*1000);
+  // নাম / ID আর চাইবো না, ডাইরেক্ট জয়েন
+  if(typeof requestJoin === "function"){
+    // পুরান requestJoin রে বাইপাস কইরা ডাইরেক্ট কানেক্ট
+    startLiveSystem(guestName);
+    setTimeout(()=>{ joinLiveById(hostId); }, 1000);
   }
 }
 function requestJoin(passedId){
@@ -824,6 +846,10 @@ if(params.get("live")){
   setTimeout(function(){
     requestJoin(params.get("live"));
   }, 1000);
+}
+  let liveId = new URLSearchParams(location.search).get("live");
+if(liveId){
+  setTimeout(()=>{ requestJoinSimple(liveId); }, 500);
 }
 </script>
 </body></html>
