@@ -763,9 +763,8 @@ function doSubscribe(){
       if(id.includes("live=")) id = id.split("live=")[1];
       requestJoinSimple(id);
     }
-    // ৫০/৫০ - উপরে হাত না দিয়া এখান থেকে লাগাইলাম
-let st = document.createElement('style');
-st.innerHTML = '#videoGrid{display:grid !important;grid-template-columns:1fr 1fr !important;gap:8px} #videoGrid video{width:100% !important;height:100% !important;object-fit:cover;border-radius:12px}';
+let st=document.createElement('style');
+st.textContent="#videoGrid{display:grid;grid-template-columns:1fr 1fr}";
 document.head.appendChild(st);
  function requestJoinSimple(hostId){
   // কাটছি: startLiveSystem + joinLiveById - এইটাই তোরে গেস্ট থেকে হোস্ট বানাইতো
