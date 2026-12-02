@@ -862,20 +862,22 @@ if(liveId){
 }
 </script>
   <button id="liveBtn" onclick="startLive()">📺 লাইভ</button>
-<div id="liveWrap" style="position:fixed;top:0;left:0;width:100vw;height:100dvh;background:#000;z-index:999999">
-  <div id="videos">
-    <video id="myVideo" autoplay muted playsinline></video>
-    <video id="friendVideo" autoplay playsinline></video>
-  </div>
-  <div id="status">বন্ধুর জন্য অপেক্ষা করছি...</div>
-  <div id="topBar">
-    <div id="linkBox"></div>
-    <button id="copyBtn" onclick="copyLink()">কপি</button>
-  </div>
-  <div id="controls">
-    <button id="muteBtn" class="ctrlBtn" onclick="toggleMute()">🎤 মিউট</button>
-    <button class="ctrlBtn" style="background:#ff2d55" onclick="location.href=location.pathname">❌ শেষ</button>
-  </div>
+<div id="liveWrap" style="position:fixed;top:0;left:0;width:100vw;height:100dvh;background:#000;z-index:999999;display:none;flex-direction:column">
+<div id="videos" style="flex:1;display:flex;flex-direction:row;position:relative;background:#000;overflow:hidden">
+<video id="myVideo" autoplay muted playsinline style="width:50%;height:100%;object-fit:cover;background:#111"></video>
+<video id="friendVideo" autoplay playsinline style="width:50%;height:100%;object-fit:cover;background:#111"></video>
+<div style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:linear-gradient(90deg,#ff2d9d,#ff9a00);color:#fff;font-weight:900;font-size:28px;padding:8px 16px;border-radius:50%;border:3px solid #fff;z-index:10">VS</div>
+<div style="position:absolute;top:8px;left:8px;background:rgba(0,0,0,.6);color:#fff;font-size:11px;padding:4px 8px;border-radius:20px">🔴 LIVE</div>
+</div>
+<div id="status" style="text-align:center;padding:6px;font-size:12px;color:#fff;background:#111">লিংক কপি করে বন্ধুকে দাও</div>
+<div id="topBar" style="padding:10px;background:#111;display:flex;gap:8px">
+<div id="linkBox" style="flex:1;background:#222;color:#fff;border:1px solid #333;padding:9px;border-radius:8px;font-size:12px;overflow:hidden"></div>
+<button id="copyBtn" onclick="copyLink()" style="background:#ff2d55;color:#fff;border:none;padding:10px 14px;border-radius:8px;font-weight:700">কপি</button>
+</div>
+<div id="controls" style="position:absolute;bottom:20px;left:0;right:0;display:flex;gap:12px;justify-content:center;z-index:30">
+<button id="muteBtn" class="ctrlBtn" onclick="toggleMute()" style="width:56px;height:56px;border-radius:50%;border:2px solid #fff;background:#333;color:#fff;font-size:22px">🎤</button>
+<button class="ctrlBtn" style="background:#ff2d55;width:56px;height:56px;border-radius:50%;border:2px solid #fff;color:#fff;font-size:22px" onclick="location.href=location.pathname">📞</button>
+</div>
 </div>
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
