@@ -24,6 +24,17 @@ input,textarea,select{width:100%;padding:11px;margin:5px 0 7px;background:#0f0f1
 .lock-screen{position:fixed;inset:0;background:#08080f;z-index:100;display:flex;align-items:center;justify-content:center;padding:16px}.lock-box{background:#13131f;border:1px solid #333;border-radius:20px;padding:22px;max-width:430px;width:100%;text-align:center}
 .hidden{display:none!important}.game-item{background:#0f0f1a;border:1px solid #26263a;border-radius:14px;padding:12px;text-align:center}
 .user-row{display:flex;justify-content:space-between;align-items:center;background:#0f0f1a;border:1px solid #26263a;border-radius:12px;padding:10px;margin-top:6px}
+  #liveBtn{position:fixed;bottom:90px;right:16px;z-index:99999;background:#ff2d55;color:#fff;padding:13px 20px;border-radius:999px;border:none;font-weight:700;font-size:16px}
+#liveWrap{display:none;width:100vw;height:100dvh;flex-direction:column}
+#videos{flex:1;display:flex;flex-direction:column}
+#videos video{width:100%;height:50%;object-fit:cover;background:#111}
+#topBar{padding:10px;background:#111;display:flex;gap:8px;align-items:center}
+#linkBox{flex:1;background:#222;color:#fff;border:1px solid #333;padding:9px;border-radius:8px;font-size:12px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#copyBtn{background:#ff2d55;color:#fff;border:none;padding:10px 14px;border-radius:8px;font-weight:700}
+#controls{display:flex;gap:10px;padding:12px;background:#111;justify-content:center}
+.ctrlBtn{background:#333;color:#fff;border:none;padding:12px 18px;border-radius:999px;font-size:15px}
+.ctrlBtn.off{background:#ff2d55}
+#status{text-align:center;padding:8px;font-size:13px;color:#aaa;background:#111}
 </style></head><body>
 <div class="lock-screen" id="lockScreen"><div class="lock-box"><div style="font-size:50px">🌍</div><h1 style="margin:5px 0">Mini<span style="color:#a78bfa">World</span></h1><p style="color:#aaa;font-size:13px">রিয়েল Gmail দিয়া ঢুকো<br>ভুল Gmail দিলে ঢুকতে পারবা না - Google নিজে চেক করবো</p><div id="g_id_onload" data-client_id="453936751137-3n9vgp7lbjq83mll7vna2va2o521rvgo.apps.googleusercontent.com" data-callback="handleGoogleLogin" data-auto_prompt="false"></div><div class="g_id_signin" data-type="standard" data-size="large" data-theme="filled_black" data-text="sign_in_with" data-shape="pill" data-logo_alignment="left" style="display:flex;justify-content:center;margin:14px 0"></div><div id="loginMsg" style="color:#f87171;font-weight:bold"></div><div id="loginOk" style="color:#34d399;font-weight:bold"></div><p style="font-size:11px;color:#666">এই ওয়েবসাইট ১০০% রিয়েল - কোনো ডেমো না</p></div></div>
 <header><div class="logo" onclick="globeClick()">🌍 Mini<span>World</span></div><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><span class="badge" id="coinDisplay">🪙 কয়েন: 10</span><span class="badge" id="userDisplay">👤 অতিথি</span><img id="userPic" style="width:28px;height:28px;border-radius:50%;display:none"><button class="btn btn-g" onclick="openModal('inboxModal')">📩 ইনবক্স <span id="inboxBadge" style="background:#dc2626;padding:2px 6px;border-radius:999px">0</span></button><button class="btn btn-green" onclick="openModal('payModal')">💰 কয়েন</button><button class="btn btn-red" onclick="logout()">Logout</button></div></header>
@@ -850,5 +861,76 @@ if(liveId){
   setTimeout(()=>{ requestJoinSimple(liveId); }, 500);
 }
 </script>
-  <button onclick="showLiveChoice()" style="position:fixed;bottom:90px;right:16px;z-index:99999;background:#ff2d55;color:#fff;padding:12px 18px;border-radius:999px;border:none;font-weight:700;">📺 লাইভ</button>
+  <button id="liveBtn" onclick="startLive()">📺 লাইভ</button>
+<div id="liveWrap">
+  <div id="videos">
+    <video id="myVideo" autoplay muted playsinline></video>
+    <video id="friendVideo" autoplay playsinline></video>
+  </div>
+  <div id="status">বন্ধুর জন্য অপেক্ষা করছি...</div>
+  <div id="topBar">
+    <div id="linkBox"></div>
+    <button id="copyBtn" onclick="copyLink()">কপি</button>
+  </div>
+  <div id="controls">
+    <button id="muteBtn" class="ctrlBtn" onclick="toggleMute()">🎤 মিউট</button>
+    <button class="ctrlBtn" style="background:#ff2d55" onclick="location.href=location.pathname">❌ শেষ</button>
+  </div>
+</div>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+let peer=null, myStream=null, myId=null, callObj=null;
+let muted=false;
+const params=new URLSearchParams(location.search);
+const joinId=params.get("join");
+async function getCam(){
+  if(myStream) return myStream;
+  myStream=await navigator.mediaDevices.getUserMedia({video:true,audio:true});
+  document.getElementById("myVideo").srcObject=myStream;
+  return myStream;
+}
+function showLiveUI(){
+  document.getElementById("liveBtn").style.display="none";
+  document.getElementById("liveWrap").style.display="flex";
+}
+function makeLink(id){ return location.origin+location.pathname+"?join="+id; }
+async function startLive(){
+  showLiveUI();
+  const stream=await getCam();
+  peer=new Peer();
+  peer.on("open", id=>{ myId=id; document.getElementById("linkBox").innerText=makeLink(id); });
+  peer.on("call", async call=>{
+    call.answer(stream);
+    callObj=call;
+    call.on("stream", s=>{ document.getElementById("friendVideo").srcObject=s; document.getElementById("status").innerText="কানেক্টেড"; });
+  });
+}
+async function joinLive(){
+  showLiveUI();
+  document.getElementById("topBar").style.display="none";
+  document.getElementById("status").innerText="হোস্টের সাথে কানেক্ট হচ্ছে...";
+  const stream=await getCam();
+  peer=new Peer();
+  peer.on("open", ()=>{
+    const call=peer.call(joinId, stream);
+    callObj=call;
+    call.on("stream", s=>{ document.getElementById("friendVideo").srcObject=s; document.getElementById("status").innerText="কানেক্টেড"; });
+  });
+}
+function toggleMute(){
+  if(!myStream) return;
+  muted=!muted;
+  myStream.getAudioTracks().forEach(t=>t.enabled=!muted);
+  const b=document.getElementById("muteBtn");
+  b.innerText=muted?"🔇 আনমিউট":"🎤 মিউট";
+  b.classList.toggle("off",muted);
+}
+function copyLink(){
+  const t=document.getElementById("linkBox").innerText;
+  navigator.clipboard.writeText(t);
+  document.getElementById("copyBtn").innerText="কপি হইছে!";
+  setTimeout(()=>document.getElementById("copyBtn").innerText="কপি",1500);
+}
+if(joinId){ joinLive(); }
+</script>
 </body></html>
