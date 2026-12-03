@@ -932,11 +932,23 @@ function toggleMute(){
 }
 let isFront = true;
 async function switchCamera(){
-isFront = !isFront;
-try{
-let s = await navigator.mediaDevices.getUserMedia({video:{facingMode:isFront?'user':'environment'},audio:true});
-document.getElementById('myVideo').srcObject = s;
-}catch(e){ alert('ক্যামেরা বদলানো যাইতেছে না'); }
+  isFront = !isFront;
+  try{
+    const s = await navigator.mediaDevices.getUserMedia({ video:{ facingMode: isFront ? "user" : "environment" } });
+    const newTrack = s.getVideoTracks()[0];
+    const oldTrack = myStream.getVideoTracks()[0];
+    if(oldTrack){
+      myStream.removeTrack(oldTrack);
+      oldTrack.stop();
+    }
+    myStream.addTrack(newTrack);
+    document.getElementById("myVideo").srcObject = myStream;
+    document.getElementById("myVideo").style.transform = isFront ? "scaleX(-1)" : "scaleX(1)";
+    if(callObj && callObj.peerConnection){
+      const sender = callObj.peerConnection.getSenders().find(s=>s.track && s.track.kind==="video");
+      if(sender) await sender.replaceTrack(newTrack);
+    }
+  }catch(e){ alert('ক্যামেরা বদলানো যাইতেছে না'); }
 }
 let myHidden = false;
 function hideMyVideo(){
